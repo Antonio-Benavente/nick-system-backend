@@ -1,5 +1,3 @@
-
-
 export class ValidationError extends Error {
   constructor(message, field = null) {
     super(message);
@@ -11,19 +9,19 @@ export class ValidationError extends Error {
 
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
-export const REPORTE_ESTADOS = ['activo', 'eliminado'];
+export const REPORTE_ESTADOS = ["activo", "eliminado"];
 
-export const REPORTE_MODALIDADES = ['presencial', 'remoto'];
+export const REPORTE_MODALIDADES = ["presencial", "remoto"];
 
-export const REPORTE_CONFORMIDAD = ['conforme', 'no_conforme', 'por_confirmar'];
+export const REPORTE_CONFORMIDAD = ["conforme", "no_conforme", "por_confirmar"];
 
 export const REPORTE_LIMITES = {
   categoria: 100,
   descripcion: 5000,
-  aprobado_por: 100
+  aprobado_por: 100,
 };
 
-const texto = (valor) => (typeof valor === 'string' ? valor.trim() : '');
+const texto = (valor) => (typeof valor === "string" ? valor.trim() : "");
 
 export const sanear = (valor, max) => texto(valor).slice(0, max);
 
@@ -31,7 +29,7 @@ const limite = (valor, max, campo, etiqueta) => {
   if (texto(valor).length > max) {
     throw new ValidationError(
       `${etiqueta} no puede superar ${max} caracteres`,
-      campo
+      campo,
     );
   }
   return true;
@@ -43,7 +41,10 @@ export const validateEmail = (email) => {
     throw new ValidationError("Email inválido", "email");
   }
   if (texto(email).length > 100) {
-    throw new ValidationError("El email no puede superar 100 caracteres", "email");
+    throw new ValidationError(
+      "El email no puede superar 100 caracteres",
+      "email",
+    );
   }
   return true;
 };
@@ -87,7 +88,7 @@ export const validateFecha = (fecha, campo = "fecha") => {
 export const validarRangoFechas = (query = {}) => {
   const rango = {};
 
-  for (const campo of ['fecha_desde', 'fecha_hasta']) {
+  for (const campo of ["fecha_desde", "fecha_hasta"]) {
     const limpio = sanear(query[campo], 10);
     if (!limpio) continue;
     validateFecha(limpio, campo);
@@ -103,8 +104,8 @@ export const validarEnumFiltro = (valor, permitidos, campo) => {
 
   if (!permitidos.includes(limpio)) {
     throw new ValidationError(
-      `${campo} debe ser uno de: ${permitidos.join(', ')}`,
-      campo
+      `${campo} debe ser uno de: ${permitidos.join(", ")}`,
+      campo,
     );
   }
 
@@ -143,7 +144,10 @@ const validarCamposPresentes = (data, campos) => {
   const enviados = campos.filter((campo) => data[campo] !== undefined);
 
   if (enviados.length === 0) {
-    throw new ValidationError("No se proporcionaron campos para actualizar", "body");
+    throw new ValidationError(
+      "No se proporcionaron campos para actualizar",
+      "body",
+    );
   }
 
   return true;
@@ -170,12 +174,19 @@ export const validateTecnico = (data) => {
 };
 
 export const validateTecnicoUpdate = (data) => {
-  validarCamposPresentes(data, ['nombre', 'email', 'telefono', 'especialidad', 'password']);
+  validarCamposPresentes(data, [
+    "nombre",
+    "email",
+    "telefono",
+    "especialidad",
+    "password",
+  ]);
 
   if (data.nombre !== undefined) validaNombre(data.nombre);
   if (data.email !== undefined) validateEmail(data.email);
   if (data.password !== undefined) validatePassword(data.password);
-  if (data.telefono !== undefined && data.telefono !== null) validaTelefono(data.telefono);
+  if (data.telefono !== undefined && data.telefono !== null)
+    validaTelefono(data.telefono);
   if (data.especialidad !== undefined && data.especialidad !== null) {
     limite(data.especialidad, 100, "especialidad", "La especialidad");
   }
@@ -205,7 +216,14 @@ export const validateCliente = (data) => {
 };
 
 export const validateClienteUpdate = (data) => {
-  validarCamposPresentes(data, ['nombre', 'empresa', 'email', 'telefono', 'direccion', 'password']);
+  validarCamposPresentes(data, [
+    "nombre",
+    "empresa",
+    "email",
+    "telefono",
+    "direccion",
+    "password",
+  ]);
 
   if (data.nombre !== undefined) validaNombre(data.nombre);
   if (data.empresa !== undefined) validaEmpresa(data.empresa);
@@ -242,7 +260,12 @@ export const validateReporte = (data) => {
   if (!data.categoria || texto(data.categoria).length === 0) {
     throw new ValidationError("Categoría es requerida", "categoria");
   }
-  limite(data.categoria, REPORTE_LIMITES.categoria, "categoria", "La categoría");
+  limite(
+    data.categoria,
+    REPORTE_LIMITES.categoria,
+    "categoria",
+    "La categoría",
+  );
 
   validateFecha(data.fecha);
 
@@ -254,10 +277,18 @@ export const validateReporte = (data) => {
   }
 
   if (data.descripcion !== undefined && data.descripcion !== null) {
-    limite(data.descripcion, REPORTE_LIMITES.descripcion, "descripcion", "La descripción");
+    limite(
+      data.descripcion,
+      REPORTE_LIMITES.descripcion,
+      "descripcion",
+      "La descripción",
+    );
   }
 
-  if (data.cliente_conforme && !REPORTE_CONFORMIDAD.includes(data.cliente_conforme)) {
+  if (
+    data.cliente_conforme &&
+    !REPORTE_CONFORMIDAD.includes(data.cliente_conforme)
+  ) {
     throw new ValidationError(
       "Estado de conformidad inválido",
       "cliente_conforme",
@@ -265,7 +296,12 @@ export const validateReporte = (data) => {
   }
 
   if (data.aprobado_por !== undefined && data.aprobado_por !== null) {
-    limite(data.aprobado_por, REPORTE_LIMITES.aprobado_por, "aprobado_por", "El nombre de quien aprueba");
+    limite(
+      data.aprobado_por,
+      REPORTE_LIMITES.aprobado_por,
+      "aprobado_por",
+      "El nombre de quien aprueba",
+    );
   }
 
   validarAprobacion(data.cliente_conforme, data.aprobado_por);
@@ -277,7 +313,10 @@ export const validateReporteUpdate = (data) => {
   const { evidencias, ...campos } = data;
 
   if (Object.keys(campos).length === 0 && !evidencias) {
-    throw new ValidationError("Se requiere al menos un campo para actualizar", "body");
+    throw new ValidationError(
+      "Se requiere al menos un campo para actualizar",
+      "body",
+    );
   }
 
   if (data.categoria !== undefined && texto(data.categoria).length === 0) {
@@ -285,15 +324,26 @@ export const validateReporteUpdate = (data) => {
   }
 
   if (data.categoria !== undefined) {
-    limite(data.categoria, REPORTE_LIMITES.categoria, "categoria", "La categoría");
+    limite(
+      data.categoria,
+      REPORTE_LIMITES.categoria,
+      "categoria",
+      "La categoría",
+    );
   }
 
   if (data.fecha !== undefined) {
     validateFecha(data.fecha);
   }
 
-  if (data.modalidad !== undefined && !REPORTE_MODALIDADES.includes(data.modalidad)) {
-    throw new ValidationError('Modalidad debe ser "presencial" o "remoto"', "modalidad");
+  if (
+    data.modalidad !== undefined &&
+    !REPORTE_MODALIDADES.includes(data.modalidad)
+  ) {
+    throw new ValidationError(
+      'Modalidad debe ser "presencial" o "remoto"',
+      "modalidad",
+    );
   }
 
   if (data.estado !== undefined && !REPORTE_ESTADOS.includes(data.estado)) {
@@ -304,15 +354,31 @@ export const validateReporteUpdate = (data) => {
   }
 
   if (data.descripcion !== undefined && data.descripcion !== null) {
-    limite(data.descripcion, REPORTE_LIMITES.descripcion, "descripcion", "La descripción");
+    limite(
+      data.descripcion,
+      REPORTE_LIMITES.descripcion,
+      "descripcion",
+      "La descripción",
+    );
   }
 
   if (data.aprobado_por !== undefined && data.aprobado_por !== null) {
-    limite(data.aprobado_por, REPORTE_LIMITES.aprobado_por, "aprobado_por", "El nombre de quien aprueba");
+    limite(
+      data.aprobado_por,
+      REPORTE_LIMITES.aprobado_por,
+      "aprobado_por",
+      "El nombre de quien aprueba",
+    );
   }
 
-  if (data.cliente_conforme && !REPORTE_CONFORMIDAD.includes(data.cliente_conforme)) {
-    throw new ValidationError("Estado de conformidad inválido", "cliente_conforme");
+  if (
+    data.cliente_conforme &&
+    !REPORTE_CONFORMIDAD.includes(data.cliente_conforme)
+  ) {
+    throw new ValidationError(
+      "Estado de conformidad inválido",
+      "cliente_conforme",
+    );
   }
 
   if (data.cliente_conforme !== undefined) {
@@ -329,37 +395,59 @@ export const validarEvidencias = (evidencias, campo = "evidencias") => {
     throw new ValidationError("evidencias debe ser un array", campo);
   }
 
-  if (evidencias.length > 50) {
-    throw new ValidationError("No se pueden enviar más de 50 evidencias", campo);
+  if (evidencias.length > 120) {
+    throw new ValidationError(
+      "No se pueden enviar más de 120 evidencias",
+      campo,
+    );
   }
 
-  const tipos = ['imagen', 'video', 'documento'];
+  const tipos = ["imagen", "video", "documento"];
 
   evidencias.forEach((evidencia, indice) => {
     const prefijo = `${campo}[${indice}]`;
 
-    if (!evidencia || typeof evidencia !== 'object') {
+    if (!evidencia || typeof evidencia !== "object") {
       throw new ValidationError("Cada evidencia debe ser un objeto", prefijo);
     }
 
-    if (!evidencia.url || typeof evidencia.url !== 'string' || !evidencia.url.trim()) {
-      throw new ValidationError("La URL de la evidencia es requerida", `${prefijo}.url`);
+    if (
+      !evidencia.url ||
+      typeof evidencia.url !== "string" ||
+      !evidencia.url.trim()
+    ) {
+      throw new ValidationError(
+        "La URL de la evidencia es requerida",
+        `${prefijo}.url`,
+      );
     }
 
     if (evidencia.url.length > 500) {
-      throw new ValidationError("La URL de la evidencia excede 500 caracteres", `${prefijo}.url`);
+      throw new ValidationError(
+        "La URL de la evidencia excede 500 caracteres",
+        `${prefijo}.url`,
+      );
     }
 
     if (evidencia.tipo !== undefined && !tipos.includes(evidencia.tipo)) {
-      throw new ValidationError("Tipo de evidencia inválido", `${prefijo}.tipo`);
+      throw new ValidationError(
+        "Tipo de evidencia inválido",
+        `${prefijo}.tipo`,
+      );
     }
 
     if (evidencia.descripcion !== undefined && evidencia.descripcion !== null) {
-      if (typeof evidencia.descripcion !== 'string') {
-        throw new ValidationError("Descripción inválida", `${prefijo}.descripcion`);
+      if (typeof evidencia.descripcion !== "string") {
+        throw new ValidationError(
+          "Descripción inválida",
+          `${prefijo}.descripcion`,
+        );
       }
       if (evidencia.descripcion.length > 255) {
-        throw new ValidationError("La descripción excede 255 caracteres", `${prefijo}.descripcion`);
+        throw new ValidationError(
+          "La descripción excede 255 caracteres",
+          `${prefijo}.descripcion`,
+        );
       }
     }
 
@@ -369,7 +457,7 @@ export const validarEvidencias = (evidencias, campo = "evidencias") => {
       if (!Number.isInteger(orden) || orden < 0) {
         throw new ValidationError(
           "El orden debe ser un número entero igual o mayor que cero",
-          `${prefijo}.orden`
+          `${prefijo}.orden`,
         );
       }
 
@@ -390,11 +478,11 @@ const CLAVE_LIMITS = {
   anydesk: 100,
 };
 
-export const CLAVE_TIPOS = ['correo', 'pc_anydesk'];
+export const CLAVE_TIPOS = ["correo", "pc_anydesk"];
 
 export const CLAVE_TIPO_LABELS = {
-  correo: 'correo',
-  pc_anydesk: 'PC y AnyDesk',
+  correo: "correo",
+  pc_anydesk: "PC y AnyDesk",
 };
 
 export const validateClave = (data) => {
@@ -429,7 +517,7 @@ export const validateClave = (data) => {
     );
   }
 
-  if (data.tipo === 'correo') {
+  if (data.tipo === "correo") {
     if (!data.usuario || data.usuario.trim().length < 2) {
       throw new ValidationError(
         "El correo es requerido y debe tener al menos 2 caracteres",
@@ -446,7 +534,7 @@ export const validateClave = (data) => {
       validateEmail(data.usuario);
     } catch (e) {
       if (e instanceof ValidationError) {
-        throw new ValidationError(e.message, 'usuario');
+        throw new ValidationError(e.message, "usuario");
       }
       throw e;
     }
@@ -472,19 +560,31 @@ export const validateClave = (data) => {
         "pc",
       );
     }
-    if (data.anydesk !== undefined && data.anydesk !== null && data.anydesk.trim().length > CLAVE_LIMITS.anydesk) {
+    if (
+      data.anydesk !== undefined &&
+      data.anydesk !== null &&
+      data.anydesk.trim().length > CLAVE_LIMITS.anydesk
+    ) {
       throw new ValidationError(
         `El ID de AnyDesk no puede exceder ${CLAVE_LIMITS.anydesk} caracteres`,
         "anydesk",
       );
     }
-    if (data.pc_password !== undefined && data.pc_password !== null && data.pc_password.length > CLAVE_LIMITS.password) {
+    if (
+      data.pc_password !== undefined &&
+      data.pc_password !== null &&
+      data.pc_password.length > CLAVE_LIMITS.password
+    ) {
       throw new ValidationError(
         `El password de PC no puede exceder ${CLAVE_LIMITS.password} caracteres`,
         "pc_password",
       );
     }
-    if (data.anydesk_password !== undefined && data.anydesk_password !== null && data.anydesk_password.length > CLAVE_LIMITS.password) {
+    if (
+      data.anydesk_password !== undefined &&
+      data.anydesk_password !== null &&
+      data.anydesk_password.length > CLAVE_LIMITS.password
+    ) {
       throw new ValidationError(
         `El password de AnyDesk no puede exceder ${CLAVE_LIMITS.password} caracteres`,
         "anydesk_password",
@@ -496,7 +596,10 @@ export const validateClave = (data) => {
 };
 
 export const validateConformidad = (data) => {
-  if (!data.cliente_conforme || !REPORTE_CONFORMIDAD.includes(data.cliente_conforme)) {
+  if (
+    !data.cliente_conforme ||
+    !REPORTE_CONFORMIDAD.includes(data.cliente_conforme)
+  ) {
     throw new ValidationError(
       'Estado de conformidad debe ser "conforme", "no_conforme" o "por_confirmar"',
       "cliente_conforme",
@@ -504,7 +607,12 @@ export const validateConformidad = (data) => {
   }
 
   if (data.aprobado_por !== undefined && data.aprobado_por !== null) {
-    limite(data.aprobado_por, REPORTE_LIMITES.aprobado_por, "aprobado_por", "El nombre de quien aprueba");
+    limite(
+      data.aprobado_por,
+      REPORTE_LIMITES.aprobado_por,
+      "aprobado_por",
+      "El nombre de quien aprueba",
+    );
   }
 
   validarAprobacion(data.cliente_conforme, data.aprobado_por);
@@ -518,12 +626,15 @@ export const validateCategoria = (data) => {
   if (!nombre || nombre.length < 3) {
     throw new ValidationError(
       "Nombre es requerido y debe tener al menos 3 caracteres",
-      "nombre"
+      "nombre",
     );
   }
 
   if (nombre.length > 100) {
-    throw new ValidationError("El nombre no puede superar 100 caracteres", "nombre");
+    throw new ValidationError(
+      "El nombre no puede superar 100 caracteres",
+      "nombre",
+    );
   }
 
   return true;
@@ -536,35 +647,38 @@ export const validarPushToken = (token) => {
 
   if (!limpio || !REGEX_PUSH_TOKEN.test(limpio)) {
     throw new ValidationError(
-      'El token de push no tiene un formato válido',
-      'expo_push_token'
+      "El token de push no tiene un formato válido",
+      "expo_push_token",
     );
   }
 
   if (limpio.length > 255) {
     throw new ValidationError(
-      'El token de push no puede superar 255 caracteres',
-      'expo_push_token'
+      "El token de push no puede superar 255 caracteres",
+      "expo_push_token",
     );
   }
 
   return limpio;
 };
 
-const PLATAFORMAS_APP = ['android', 'ios'];
+const PLATAFORMAS_APP = ["android", "ios"];
 
 export const validarDispositivoApp = (dispositivo) => {
   if (dispositivo === undefined || dispositivo === null) return {};
 
-  if (typeof dispositivo !== 'object' || Array.isArray(dispositivo)) {
-    throw new ValidationError('El dispositivo debe ser un objeto', 'dispositivo');
+  if (typeof dispositivo !== "object" || Array.isArray(dispositivo)) {
+    throw new ValidationError(
+      "El dispositivo debe ser un objeto",
+      "dispositivo",
+    );
   }
 
   const resultado = {};
 
   if (dispositivo.nombre !== undefined && dispositivo.nombre !== null) {
     const nombre = texto(dispositivo.nombre);
-    limite(nombre, 100, 'dispositivo.nombre', 'El nombre del dispositivo');
+    limite(nombre, 100, "dispositivo.nombre", "El nombre del dispositivo");
     resultado.nombre = nombre || null;
   }
 
@@ -574,16 +688,19 @@ export const validarDispositivoApp = (dispositivo) => {
     if (!PLATAFORMAS_APP.includes(plataforma)) {
       throw new ValidationError(
         'La plataforma debe ser "android" o "ios"',
-        'dispositivo.plataforma'
+        "dispositivo.plataforma",
       );
     }
 
     resultado.plataforma = plataforma;
   }
 
-  if (dispositivo.app_version !== undefined && dispositivo.app_version !== null) {
+  if (
+    dispositivo.app_version !== undefined &&
+    dispositivo.app_version !== null
+  ) {
     const version = texto(dispositivo.app_version);
-    limite(version, 20, 'dispositivo.app_version', 'La versión de la app');
+    limite(version, 20, "dispositivo.app_version", "La versión de la app");
     resultado.appVersion = version || null;
   }
 
