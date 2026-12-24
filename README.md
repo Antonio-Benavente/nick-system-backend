@@ -14,7 +14,6 @@ pnpm start    # node
 
 La versión de Node está fijada en **24 LTS** (`.nvmrc`, `.node-version`, `engines`, Dockerfile y Render).
 
-
 ## Contenido
 
 - [Desarrollo](#desarrollo)
@@ -69,54 +68,52 @@ La versión de Node está fijada en **24 LTS** (`.nvmrc`, `.node-version`, `engi
 
 `DATABASE_URL` y `JWT_SECRET` hacen que el servidor **no arranque** si faltan. El resto se valida en `src/config/env.js` con zod: en **producción** los grupos de correo, correo entrante y WhatsApp también son obligatorios; en desarrollo solo generan avisos. Los errores se listan todos juntos y nunca imprimen valores secretos. Ningún otro archivo lee `process.env` directamente.
 
-
-| Variable | Notas |
-|---|---|
-| `PORT` | Puerto del servidor (default 4000) |
-| `NODE_ENV` | `development` hace el CORS permisivo y activa logs |
-| `TRUST_PROXY` | Saltos de proxy confiables para `req.ip` (default 1, Render) |
-| `APP_TIMEZONE` | Zona horaria de presentación (default `America/Lima`). La base guarda UTC y la API muestra en esta zona |
-| `DATABASE_URL` | URI de pool mysql2 (**obligatoria**) |
-| `JWT_SECRET` | Clave para firmar tokens (**obligatoria**) |
-| `JWT_EXPIRES_IN` | Expiración del token (`1d`, etc.) |
-| `JWT_EXPIRES_IN_APP_TECNICOS` | Expiración del token de la app Android: `365d`. Es solo un respaldo; el control real es la revocación por dispositivo |
-| `TICKET_CODIGO_SECRET` | Clave del HMAC con el que se genera el código público del ticket. Si se deja vacía cae a `JWT_SECRET`, así que no es obligatoria. En Render se genera sola |
-| `CLAVES_ENCRYPTION_KEY` | Clave AES-256-GCM para cifrar las contraseñas de la tabla `claves`. Acepta 32 bytes en base64, 64 hex o 32 caracteres UTF-8. **Obligatoria en producción**; en desarrollo, si falta, se guarda sin cifrar |
-| `RESEND_API_KEY` | API key de Resend (envío de emails) |
-| `EMAIL_FROM` | Remitente de los emails |
-| `FRONTEND_URL` | URL del frontend (se usa en los enlaces de seguimiento de los acuses) |
-| `ALLOWED_ORIGINS` | Orígenes adicionales permitidos (separados por comas) |
-| `RESEND_WEBHOOK_SECRET` | Signing secret del webhook de Resend. Vacía en dev (se omite la verificación); **obligatoria en producción** |
-| `LOG_LEVEL` | Nivel de pino: `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` (default `info`) |
-| `SENTRY_DSN` | DSN de Sentry. Sin valor no se inicializa |
-| `SENTRY_TRACES_SAMPLE_RATE` | Muestreo de trazas de Sentry (default `0.1`) |
-| `FF_INCOMING_EVENTS` | `off`, `observe` o `enforce`. Deduplicación técnica de webhooks (default `observe`) |
-| `FF_ZOD_VALIDATION` | `off`, `observe` o `enforce`. Zod valida y registra; en `enforce` rechaza (default `observe`) |
-| `FF_IDEMPOTENCY` | `off` o `enforce`. Activa el header `Idempotency-Key` (default `off` si la variable no existe; en Render/producción: `enforce`) |
-| `FF_PUSH` | `off` o `enforce`. Envío de notificaciones push de la app de técnicos (default `off`). Con `off` no se llama a Expo |
-| `EXPO_ACCESS_TOKEN` | Opcional. Token de acceso de Expo para el envío de push. Sin él Expo acepta el envío sin autenticación |
-| `APP_TECNICOS_VERSION_MINIMA` | Versión mínima aceptada por la app Android, formato `1.2.3` (default `1.0.0`) |
-| `APP_TECNICOS_URL_DESCARGA` | URL fija del APK (`/descargas/nick-system-tecnicos.apk`). Si está vacía, `/publico/app-tecnicos` responde `url_descarga: null` |
-| `EVIDENCIAS_MAX_MB` | Tamaño máximo por archivo de evidencia, en MB (default 10) |
-| `EVIDENCIAS_HOSTS` | Hosts permitidos para las URLs de evidencias, separados por comas. Vacío = `res.cloudinary.com` |
-| `WHATSAPP_TOKEN` | Token de acceso de Meta Cloud API |
-| `WHATSAPP_PHONE_NUMBER_ID` | ID del número de WhatsApp Business |
-| `WHATSAPP_VERIFY_TOKEN` | Token que Meta exige al suscribir el webhook |
-| `WHATSAPP_APP_SECRET` | App secret de Meta para validar `x-hub-signature-256`. Vacía en dev; **obligatoria en producción** |
-| `WHATSAPP_GRAPH_VERSION` | Versión de la Graph API (usada en los envíos) |
-| `WHATSAPP_CONVERSACION_MINUTOS` | Minutos que se espera la respuesta con los datos antes de volver a pedirla (default 30) |
-| `WHATSAPP_PREFIJO_PAIS` | Prefijo que se antepone a un número local de 9 dígitos (default `51`) |
-| `WHATSAPP_INTENTOS_MAXIMOS` | Intentos fallidos que el cliente tiene antes de que se cree el ticket igual, con los valores por defecto (default 2). Evita el bucle infinito de "faltan datos" |
-| `WHATSAPP_CONSULTA_TICKET_DIAS` | Ventana hacia atrás para buscar el ticket en "ya vieron mi caso" (default 90 días). Evita devolver un caso de hace meses |
-| `WHATSAPP_MENSAJES_DIAS` | Días que se conserva el registro de idempotencia del webhook (default 7). Pasado ese plazo Meta ya no reintenta y la fila solo ocupa espacio |
-| `TICKET_EMPRESA_CORREO` | `empresa_solicitante` por defecto cuando el correo viene de un proveedor gratuito (Gmail, Hotmail, etc.). Solo importa su inicial para el código |
-| `TICKET_EMPRESA_WHATSAPP` | `empresa_solicitante` por defecto cuando el mensaje de WhatsApp no incluye empresa |
-| `TICKET_URGENCIA_TELEFONO` / `TICKET_URGENCIA_EMAIL` | Contacto de urgencias que se agrega al acuse de ticket creado. Si ambos están vacíos, la línea no se incluye |
-| `TICKET_NOTIFICACION_EMAIL` | Destinatarios del correo interno con el detalle de cada ticket entrante (separados por comas). Se dispara con **los dos canales de entrada**: correo y WhatsApp. **Vacía = no se envía nada**, o sea el ticket se crea y nadie se entera. En `render.yaml` está declarada con `sync: false`: hay que rellenarla a mano en el panel de Render |
-| `WARMUP_URL` | Destino del ping de mantenimiento. Si se deja vacío se usa `RENDER_EXTERNAL_URL`, que Render define sola en producción |
-| `WARMUP_MINUTOS` | Cada cuántos minutos se hace el ping (10). `0` lo desactiva |
-| `WARMUP_HORARIO` | Franja horaria (hora de Lima) en la que se hace el ping, p. ej. `08:00-22:00`. Fuera de ella no se hace, para no gastar las 750 h/mes del plan gratis de Render |
-
+| Variable                                             | Notas                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                               | Puerto del servidor (default 4000)                                                                                                                                                                                                                                                                                                           |
+| `NODE_ENV`                                           | `development` hace el CORS permisivo y activa logs                                                                                                                                                                                                                                                                                           |
+| `TRUST_PROXY`                                        | Saltos de proxy confiables para `req.ip` (default 1, Render)                                                                                                                                                                                                                                                                                 |
+| `APP_TIMEZONE`                                       | Zona horaria de presentación (default `America/Lima`). Los `DATETIME` se guardan en UTC y la API los muestra en esta zona; las columnas `DATE` (p. ej. `reportes.fecha`) son días calendario y se devuelven como `YYYY-MM-DD` sin conversión (`dateStrings: ['DATE']` en el pool)                                                            |
+| `DATABASE_URL`                                       | URI de pool mysql2 (**obligatoria**)                                                                                                                                                                                                                                                                                                         |
+| `JWT_SECRET`                                         | Clave para firmar tokens (**obligatoria**)                                                                                                                                                                                                                                                                                                   |
+| `JWT_EXPIRES_IN`                                     | Expiración del token (`1d`, etc.)                                                                                                                                                                                                                                                                                                            |
+| `JWT_EXPIRES_IN_APP_TECNICOS`                        | Expiración del token de la app Android: `365d`. Es solo un respaldo; el control real es la revocación por dispositivo                                                                                                                                                                                                                        |
+| `TICKET_CODIGO_SECRET`                               | Clave del HMAC con el que se genera el código público del ticket. Si se deja vacía cae a `JWT_SECRET`, así que no es obligatoria. En Render se genera sola                                                                                                                                                                                   |
+| `CLAVES_ENCRYPTION_KEY`                              | Clave AES-256-GCM para cifrar las contraseñas de la tabla `claves`. Acepta 32 bytes en base64, 64 hex o 32 caracteres UTF-8. **Obligatoria en producción**; en desarrollo, si falta, se guarda sin cifrar                                                                                                                                    |
+| `RESEND_API_KEY`                                     | API key de Resend (envío de emails)                                                                                                                                                                                                                                                                                                          |
+| `EMAIL_FROM`                                         | Remitente de los emails                                                                                                                                                                                                                                                                                                                      |
+| `FRONTEND_URL`                                       | URL del frontend (se usa en los enlaces de seguimiento de los acuses)                                                                                                                                                                                                                                                                        |
+| `ALLOWED_ORIGINS`                                    | Orígenes adicionales permitidos (separados por comas)                                                                                                                                                                                                                                                                                        |
+| `RESEND_WEBHOOK_SECRET`                              | Signing secret del webhook de Resend. Vacía en dev (se omite la verificación); **obligatoria en producción**                                                                                                                                                                                                                                 |
+| `LOG_LEVEL`                                          | Nivel de pino: `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` (default `info`)                                                                                                                                                                                                                                                 |
+| `SENTRY_DSN`                                         | DSN de Sentry. Sin valor no se inicializa                                                                                                                                                                                                                                                                                                    |
+| `SENTRY_TRACES_SAMPLE_RATE`                          | Muestreo de trazas de Sentry (default `0.1`)                                                                                                                                                                                                                                                                                                 |
+| `FF_INCOMING_EVENTS`                                 | `off`, `observe` o `enforce`. Deduplicación técnica de webhooks (default `observe`)                                                                                                                                                                                                                                                          |
+| `FF_ZOD_VALIDATION`                                  | `off`, `observe` o `enforce`. Zod valida y registra; en `enforce` rechaza (default `observe`)                                                                                                                                                                                                                                                |
+| `FF_IDEMPOTENCY`                                     | `off` o `enforce`. Activa el header `Idempotency-Key` (default `off` si la variable no existe; en Render/producción: `enforce`)                                                                                                                                                                                                              |
+| `FF_PUSH`                                            | `off` o `enforce`. Envío de notificaciones push de la app de técnicos (default `off`). Con `off` no se llama a Expo                                                                                                                                                                                                                          |
+| `EXPO_ACCESS_TOKEN`                                  | Opcional. Token de acceso de Expo para el envío de push. Sin él Expo acepta el envío sin autenticación                                                                                                                                                                                                                                       |
+| `APP_TECNICOS_VERSION_MINIMA`                        | Versión mínima aceptada por la app Android, formato `1.2.3` (default `1.0.0`)                                                                                                                                                                                                                                                                |
+| `APP_TECNICOS_URL_DESCARGA`                          | URL fija del APK (`/descargas/nick-system-tecnicos.apk`). Si está vacía, `/publico/app-tecnicos` responde `url_descarga: null`                                                                                                                                                                                                               |
+| `EVIDENCIAS_MAX_MB`                                  | Tamaño máximo por archivo de evidencia, en MB (default 10)                                                                                                                                                                                                                                                                                   |
+| `EVIDENCIAS_HOSTS`                                   | Hosts permitidos para las URLs de evidencias, separados por comas. Vacío = `res.cloudinary.com`                                                                                                                                                                                                                                              |
+| `WHATSAPP_TOKEN`                                     | Token de acceso de Meta Cloud API                                                                                                                                                                                                                                                                                                            |
+| `WHATSAPP_PHONE_NUMBER_ID`                           | ID del número de WhatsApp Business                                                                                                                                                                                                                                                                                                           |
+| `WHATSAPP_VERIFY_TOKEN`                              | Token que Meta exige al suscribir el webhook                                                                                                                                                                                                                                                                                                 |
+| `WHATSAPP_APP_SECRET`                                | App secret de Meta para validar `x-hub-signature-256`. Vacía en dev; **obligatoria en producción**                                                                                                                                                                                                                                           |
+| `WHATSAPP_GRAPH_VERSION`                             | Versión de la Graph API (usada en los envíos)                                                                                                                                                                                                                                                                                                |
+| `WHATSAPP_CONVERSACION_MINUTOS`                      | Minutos que se espera la respuesta con los datos antes de volver a pedirla (default 30)                                                                                                                                                                                                                                                      |
+| `WHATSAPP_PREFIJO_PAIS`                              | Prefijo que se antepone a un número local de 9 dígitos (default `51`)                                                                                                                                                                                                                                                                        |
+| `WHATSAPP_INTENTOS_MAXIMOS`                          | Intentos fallidos que el cliente tiene antes de que se cree el ticket igual, con los valores por defecto (default 2). Evita el bucle infinito de "faltan datos"                                                                                                                                                                              |
+| `WHATSAPP_CONSULTA_TICKET_DIAS`                      | Ventana hacia atrás para buscar el ticket en "ya vieron mi caso" (default 90 días). Evita devolver un caso de hace meses                                                                                                                                                                                                                     |
+| `WHATSAPP_MENSAJES_DIAS`                             | Días que se conserva el registro de idempotencia del webhook (default 7). Pasado ese plazo Meta ya no reintenta y la fila solo ocupa espacio                                                                                                                                                                                                 |
+| `TICKET_EMPRESA_CORREO`                              | `empresa_solicitante` por defecto cuando el correo viene de un proveedor gratuito (Gmail, Hotmail, etc.). Solo importa su inicial para el código                                                                                                                                                                                             |
+| `TICKET_EMPRESA_WHATSAPP`                            | `empresa_solicitante` por defecto cuando el mensaje de WhatsApp no incluye empresa                                                                                                                                                                                                                                                           |
+| `TICKET_URGENCIA_TELEFONO` / `TICKET_URGENCIA_EMAIL` | Contacto de urgencias que se agrega al acuse de ticket creado. Si ambos están vacíos, la línea no se incluye                                                                                                                                                                                                                                 |
+| `TICKET_NOTIFICACION_EMAIL`                          | Destinatarios del correo interno con el detalle de cada ticket entrante (separados por comas). Se dispara con **los dos canales de entrada**: correo y WhatsApp. **Vacía = no se envía nada**, o sea el ticket se crea y nadie se entera. En `render.yaml` está declarada con `sync: false`: hay que rellenarla a mano en el panel de Render |
+| `WARMUP_URL`                                         | Destino del ping de mantenimiento. Si se deja vacío se usa `RENDER_EXTERNAL_URL`, que Render define sola en producción                                                                                                                                                                                                                       |
+| `WARMUP_MINUTOS`                                     | Cada cuántos minutos se hace el ping (10). `0` lo desactiva                                                                                                                                                                                                                                                                                  |
+| `WARMUP_HORARIO`                                     | Franja horaria (hora de Lima) en la que se hace el ping, p. ej. `08:00-22:00`. Fuera de ella no se hace, para no gastar las 750 h/mes del plan gratis de Render                                                                                                                                                                              |
 
 ---
 
@@ -136,7 +133,6 @@ Criterios aplicados de forma pragmática:
 - **OCP**: las limpiezas periódicas se declaran en una lista (`limpieza.service.js`) y los filtros de tickets en un constructor de condiciones; agregar un caso no obliga a tocar el bucle principal.
 - **DRY**: helpers compartidos en `utils/` (`soloDefinidos`) en vez de repetir el mismo `reduce` en varios controllers.
 - **DIP (pragmático)**: los controllers dependen de servicios de dominio en lugar del pool; la transacción y el cifrado se resuelven dentro de esos servicios.
-
 
 ### Estructura de `src/`
 
@@ -210,8 +206,8 @@ Además de `{ id, uuid, name, email, role }`, el `authMiddleware` cuelga la fila
 del técnico o del cliente:
 
 ```js
-req.user.tecnico = { id, uuid }   // rol tecnico
-req.user.cliente = { id }         // rol cliente
+req.user.tecnico = { id, uuid }; // rol tecnico
+req.user.cliente = { id }; // rol cliente
 ```
 
 El motivo es que el middleware ya hace un `LEFT JOIN` a `tecnicos` / `clientes`
@@ -255,10 +251,10 @@ no pasan por el middleware. Los guards de rol no cambian.
 
 ### Idempotencia
 
-| Mecanismo | Dónde | Qué evita |
-|---|---|---|
-| `tickets.mensaje_externo_id` (UNIQUE) | Dominio | Dos tickets para el mismo `wamid` / `email_id` |
-| `incoming_events` | Webhooks | Procesar dos veces el mismo evento entregado |
+| Mecanismo                              | Dónde              | Qué evita                                       |
+| -------------------------------------- | ------------------ | ----------------------------------------------- |
+| `tickets.mensaje_externo_id` (UNIQUE)  | Dominio            | Dos tickets para el mismo `wamid` / `email_id`  |
+| `incoming_events`                      | Webhooks           | Procesar dos veces el mismo evento entregado    |
 | `idempotency_keys` + `Idempotency-Key` | Endpoints mutantes | Repetir una escritura por reintento del cliente |
 
 `FF_INCOMING_EVENTS=observe` registra el evento y deja pasar; `enforce` omite los ya procesados. `FF_IDEMPOTENCY=enforce` activa la clave en crear ticket, conformidad pública, evidencias, transiciones y alta de gastos. Render usa `enforce` en producción para que las `Idempotency-Key` enviadas por la app de técnicos tengan efecto; el default del código sigue siendo `off` cuando la variable no está definida. Sin tabla (despliegue previo a la migración) ambos mecanismos degradan y dejan pasar la petición.
@@ -277,8 +273,6 @@ Las columnas `password`, `pc_password` y `anydesk_password` se guardan cifradas 
 
 La API no confía en el frontend: además de validar URL/tipo/orden, hace un `HEAD` a la URL de Cloudinary (6 s de timeout, 5 en paralelo) y comprueba `Content-Type`, `Content-Length` y que el host esté en `EVIDENCIAS_HOSTS`. Si el `HEAD` falla por red, se registra el aviso y se guarda la evidencia; si responde con un tipo o tamaño inválido, se rechaza con 400. La resolución de la imagen no se comprueba en el backend.
 
-
-
 `server.js` corre cada 15 minutos la limpieza de `whatsapp_conversaciones`, `whatsapp_mensajes`, `incoming_events` (procesados/fallidos de más de 30 días), `idempotency_keys` (más de 24 h) y `dispositivos` revocados (solo si `token_vivo_hasta <= NOW()`, copiando antes a `dispositivos_auditoria`) para que esas tablas no crezcan sin control. Las tareas se cancelan en el shutdown.
 
 ### Rutas montadas (sin prefijo `/api`)
@@ -293,12 +287,12 @@ La API no confía en el frontend: además de validar URL/tipo/orden, hace un `HE
 
 ### Autenticación
 
-| Método | Ruta | Acceso | Descripción |
-|---|---|---|---|
-| POST | `/auth/login` | Público | Login, devuelve `{ token, user }` |
-| GET | `/auth/me` | Autenticado | Usuario de la sesión actual |
-| POST | `/auth/logout` | Autenticado | Revoca **todos** los tokens web del usuario, o **solo el dispositivo** si el token es de la app |
-| PATCH | `/auth/password` | Autenticado | Cambia la contraseña propia (`{ password_actual, password_nuevo }`), revoca los tokens web y todos los dispositivos |
+| Método | Ruta             | Acceso      | Descripción                                                                                                         |
+| ------ | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/auth/login`    | Público     | Login, devuelve `{ token, user }`                                                                                   |
+| GET    | `/auth/me`       | Autenticado | Usuario de la sesión actual                                                                                         |
+| POST   | `/auth/logout`   | Autenticado | Revoca **todos** los tokens web del usuario, o **solo el dispositivo** si el token es de la app                     |
+| PATCH  | `/auth/password` | Autenticado | Cambia la contraseña propia (`{ password_actual, password_nuevo }`), revoca los tokens web y todos los dispositivos |
 
 ### Sesiones revocables
 
@@ -324,27 +318,27 @@ No existe hoy un endpoint de cambio de rol. Si se añade, debe llamar a `revocar
 
 ### Admin (requiere rol `admin`)
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/admin/dashboard` | Estadísticas del sistema (reportes + tickets) |
-| GET | `/admin/reportes` | Listar reportes (con filtros) |
-| PUT | `/admin/reportes/:uuid` | Editar reporte |
-| GET | `/admin/claves` | Listar credenciales (**queda auditado**) |
-| GET | `/admin/claves/auditoria` | Registrar de consultas/ediciones de credenciales |
-| POST | `/admin/claves` | Crear credencial |
-| PUT | `/admin/claves/:id` | Actualizar credencial |
-| DELETE | `/admin/claves/:id` | Inactivar credencial (soft delete) |
-| PATCH | `/admin/claves/:id/restaurar` | Restaurar credencial |
-| GET | `/admin/tecnicos` | Listar técnicos |
-| GET | `/admin/tecnicos/:uuid` | Detalle de técnico |
-| POST | `/admin/tecnicos` | Crear técnico (**password obligatorio**) |
-| PUT | `/admin/tecnicos/:uuid` | Actualizar técnico (update parcial) |
-| DELETE | `/admin/tecnicos/:uuid` | Inactivar técnico |
-| PATCH | `/admin/tecnicos/:uuid/restaurar` | Restaurar técnico |
-| GET | `/admin/tecnicos/:uuid/dispositivos` | Dispositivos de la app (nombre, versión, última actividad, push, revocado) |
-| GET | `/admin/dispositivos` | Listado global paginado de dispositivos de todos los técnicos (filtro `tecnico_uuid`) |
+| Método | Ruta                                     | Descripción                                                                             |
+| ------ | ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| GET    | `/admin/dashboard`                       | Estadísticas del sistema (reportes + tickets)                                           |
+| GET    | `/admin/reportes`                        | Listar reportes (con filtros)                                                           |
+| PUT    | `/admin/reportes/:uuid`                  | Editar reporte                                                                          |
+| GET    | `/admin/claves`                          | Listar credenciales (**queda auditado**)                                                |
+| GET    | `/admin/claves/auditoria`                | Registrar de consultas/ediciones de credenciales                                        |
+| POST   | `/admin/claves`                          | Crear credencial                                                                        |
+| PUT    | `/admin/claves/:id`                      | Actualizar credencial                                                                   |
+| DELETE | `/admin/claves/:id`                      | Inactivar credencial (soft delete)                                                      |
+| PATCH  | `/admin/claves/:id/restaurar`            | Restaurar credencial                                                                    |
+| GET    | `/admin/tecnicos`                        | Listar técnicos                                                                         |
+| GET    | `/admin/tecnicos/:uuid`                  | Detalle de técnico                                                                      |
+| POST   | `/admin/tecnicos`                        | Crear técnico (**password obligatorio**)                                                |
+| PUT    | `/admin/tecnicos/:uuid`                  | Actualizar técnico (update parcial)                                                     |
+| DELETE | `/admin/tecnicos/:uuid`                  | Inactivar técnico                                                                       |
+| PATCH  | `/admin/tecnicos/:uuid/restaurar`        | Restaurar técnico                                                                       |
+| GET    | `/admin/tecnicos/:uuid/dispositivos`     | Dispositivos de la app (nombre, versión, última actividad, push, revocado)              |
+| GET    | `/admin/dispositivos`                    | Listado global paginado de dispositivos de todos los técnicos (filtro `tecnico_uuid`)   |
 | DELETE | `/admin/tecnicos/:uuid/dispositivos/:id` | Revocar un dispositivo concreto. Exige `{ motivo }` (obligatorio, máximo 50 caracteres) |
-| POST | `/admin/tecnicos/:uuid/cerrar-sesiones` | Revocar todos los dispositivos del técnico |
+| POST   | `/admin/tecnicos/:uuid/cerrar-sesiones`  | Revocar todos los dispositivos del técnico                                              |
 
 `GET /admin/dispositivos` acepta `pagina`, `por_pagina` y `tecnico_uuid` (opcional). Devuelve un arreglo y el total en `X-Total-Count`, ordenado por nombre de técnico y, dentro de cada técnico, por nombre de dispositivo. Cada fila incluye `tecnico_uuid`, `tecnico_nombre`, `nombre`, `plataforma`, `app_version`, `created_at`, `last_seen_at`, `estado`, `motivo_revocacion` y `tiene_push`.
 | GET | `/admin/clientes` | Listar clientes |
@@ -364,23 +358,23 @@ Esto evita el problema original (reportes con categorías que no existen en `cat
 
 ### Técnicos (requiere rol `tecnico`)
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/tecnicos/mi-perfil` | Perfil del técnico |
-| GET | `/tecnicos/mis-reportes` | Listar mis reportes |
-| GET | `/tecnicos/reportes/:uuid` | Detalle de un reporte activo propio (misma forma que un elemento de `/mis-reportes`; 404 si es ajeno o no existe) |
-| GET | `/tecnicos/mis-estadisticas` | Estadísticas propias |
-| POST | `/tecnicos/reportes` | Crear nuevo reporte (si la categoría no existe, **se crea automáticamente**). Enviar `ticket_uuid` para vincularlo; los datos del ticket se usan como origen |
-| PUT | `/tecnicos/reportes/:reporteUUID` | Editar mi reporte |
-| POST | `/tecnicos/reportes/:reporteUUID/reenviar` | Reabrir y re-notificar: si estaba `no_conforme` vuelve a `por_confirmar` (limpia `aprobado_por`) y manda el correo |
-| GET | `/tecnicos/clientes` | Listar clientes (para asignar reporte) |
-| GET | `/tecnicos/mis-tickets` | Tickets asignados |
-| GET | `/tecnicos/avisos` | Avisos pendientes de otros tickets |
-| PATCH | `/tecnicos/tickets/:uuid/aceptar` | Aceptar un aviso (asigna solo si el ticket está sin técnico) |
-| PATCH | `/tecnicos/tickets/:uuid/iniciar-servicio` | Poner en proceso |
-| PATCH | `/tecnicos/tickets/:uuid/atender` | Marcar atendido (`{ nota, solucion? }`; la nota es obligatoria) |
-| PATCH | `/tecnicos/tickets/:uuid/esperar-cliente` | Dejar el ticket a la espera de respuesta del cliente |
-| PATCH | `/tecnicos/tickets/:uuid/reanudar` | Volver a `en_servicio` tras la respuesta del cliente |
+| Método | Ruta                                       | Descripción                                                                                                                                                  |
+| ------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/tecnicos/mi-perfil`                      | Perfil del técnico                                                                                                                                           |
+| GET    | `/tecnicos/mis-reportes`                   | Listar mis reportes                                                                                                                                          |
+| GET    | `/tecnicos/reportes/:uuid`                 | Detalle de un reporte activo propio (misma forma que un elemento de `/mis-reportes`; 404 si es ajeno o no existe)                                            |
+| GET    | `/tecnicos/mis-estadisticas`               | Estadísticas propias                                                                                                                                         |
+| POST   | `/tecnicos/reportes`                       | Crear nuevo reporte (si la categoría no existe, **se crea automáticamente**). Enviar `ticket_uuid` para vincularlo; los datos del ticket se usan como origen |
+| PUT    | `/tecnicos/reportes/:reporteUUID`          | Editar mi reporte                                                                                                                                            |
+| POST   | `/tecnicos/reportes/:reporteUUID/reenviar` | Reabrir y re-notificar: si estaba `no_conforme` vuelve a `por_confirmar` (limpia `aprobado_por`) y manda el correo                                           |
+| GET    | `/tecnicos/clientes`                       | Listar clientes (para asignar reporte)                                                                                                                       |
+| GET    | `/tecnicos/mis-tickets`                    | Tickets asignados                                                                                                                                            |
+| GET    | `/tecnicos/avisos`                         | Avisos pendientes de otros tickets                                                                                                                           |
+| PATCH  | `/tecnicos/tickets/:uuid/aceptar`          | Aceptar un aviso (asigna solo si el ticket está sin técnico)                                                                                                 |
+| PATCH  | `/tecnicos/tickets/:uuid/iniciar-servicio` | Poner en proceso                                                                                                                                             |
+| PATCH  | `/tecnicos/tickets/:uuid/atender`          | Marcar atendido (`{ nota, solucion? }`; la nota es obligatoria)                                                                                              |
+| PATCH  | `/tecnicos/tickets/:uuid/esperar-cliente`  | Dejar el ticket a la espera de respuesta del cliente                                                                                                         |
+| PATCH  | `/tecnicos/tickets/:uuid/reanudar`         | Volver a `en_servicio` tras la respuesta del cliente                                                                                                         |
 
 > **El técnico no marca la conformidad.** `POST /tecnicos/reportes` ignora `cliente_conforme` y `aprobado_por`: guarda `por_confirmar`, o copia la conformidad ya registrada en el ticket si se creó con `ticket_uuid`. `PUT /tecnicos/reportes/:reporteUUID` los descarta del body. La conformidad solo la registra el cliente en `PATCH /clientes/reportes/:uuid/conformidad`.
 >
@@ -388,33 +382,33 @@ Esto evita el problema original (reportes con categorías que no existen en `cat
 
 ### Clientes (requiere rol `cliente`)
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/clientes/mi-perfil` | Perfil del cliente |
-| GET | `/clientes/mis-reportes` | Listar mis reportes |
-| GET | `/clientes/reportes/:uuid` | Detalle de un reporte propio |
-| PATCH | `/clientes/reportes/:uuid/conformidad` | Aprobar/rechazar (solo reportes activos) |
+| Método | Ruta                                   | Descripción                              |
+| ------ | -------------------------------------- | ---------------------------------------- |
+| GET    | `/clientes/mi-perfil`                  | Perfil del cliente                       |
+| GET    | `/clientes/mis-reportes`               | Listar mis reportes                      |
+| GET    | `/clientes/reportes/:uuid`             | Detalle de un reporte propio             |
+| PATCH  | `/clientes/reportes/:uuid/conformidad` | Aprobar/rechazar (solo reportes activos) |
 
 ### Categorías
 
-| Método | Ruta | Acceso | Descripción |
-|---|---|---|---|
-| GET | `/categorias` | Cualquier autenticado | Listar categorías |
-| POST | `/categorias` | Admin | Crear categoría |
-| PUT | `/categorias/:id` | Admin | Actualizar |
-| DELETE | `/categorias/:id` | Admin | Inactivar |
-| PATCH | `/categorias/:id/restaurar` | Admin | Restaurar |
+| Método | Ruta                        | Acceso                | Descripción       |
+| ------ | --------------------------- | --------------------- | ----------------- |
+| GET    | `/categorias`               | Cualquier autenticado | Listar categorías |
+| POST   | `/categorias`               | Admin                 | Crear categoría   |
+| PUT    | `/categorias/:id`           | Admin                 | Actualizar        |
+| DELETE | `/categorias/:id`           | Admin                 | Inactivar         |
+| PATCH  | `/categorias/:id/restaurar` | Admin                 | Restaurar         |
 
 ### Evidencias (requieren auth, sin restricción de rol)
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/evidencias/reporte/:reporte_uuid` | Técnico, Admin | Subir evidencia (URL de Cloudinary) |
-| POST | `/evidencias/reporte/:reporte_uuid/batch` | Técnico, Admin | Subir varias (`{ evidencias: [...] }`, máx. 50) |
-| GET | `/evidencias/reporte/:reporte_uuid` | Autenticado | Listar evidencias del reporte |
-| PUT | `/evidencias/:uuid` | Técnico, Admin | Actualizar evidencia (parcial, valida `url`/`tipo`/`descripcion`/`orden`) |
-| DELETE | `/evidencias/:uuid` | Técnico, Admin | Eliminar (hard delete) |
-| PATCH | `/evidencias/reporte/:reporte_uuid/reordenar` | Técnico, Admin | Reordenar (`{ orden: ["uuid1", ...] }`) |
+| Método | Ruta                                          | Descripción    |
+| ------ | --------------------------------------------- | -------------- | ------------------------------------------------------------------------- |
+| POST   | `/evidencias/reporte/:reporte_uuid`           | Técnico, Admin | Subir evidencia (URL de Cloudinary)                                       |
+| POST   | `/evidencias/reporte/:reporte_uuid/batch`     | Técnico, Admin | Subir varias (`{ evidencias: [...] }`, máx. 120)                          |
+| GET    | `/evidencias/reporte/:reporte_uuid`           | Autenticado    | Listar evidencias del reporte                                             |
+| PUT    | `/evidencias/:uuid`                           | Técnico, Admin | Actualizar evidencia (parcial, valida `url`/`tipo`/`descripcion`/`orden`) |
+| DELETE | `/evidencias/:uuid`                           | Técnico, Admin | Eliminar (hard delete)                                                    |
+| PATCH  | `/evidencias/reporte/:reporte_uuid/reordenar` | Técnico, Admin | Reordenar (`{ orden: ["uuid1", ...] }`)                                   |
 
 Autorización: además de autenticado, el usuario debe ser propietario del reporte (el técnico dueño, el cliente dueño) o `admin`. Si no, responde **404** para no filtrar la existencia de reportes ajenos. Vive en `src/services/acceso.service.js`.
 
@@ -422,32 +416,32 @@ Autorización: además de autenticado, el usuario debe ser propietario del repor
 
 ### Notificaciones
 
-| Método | Ruta | Acceso | Descripción |
-|---|---|---|---|
-| POST | `/notificaciones/reporte/:uuid/enviar` | Tecnico, Admin | Email al cliente con el reporte (el técnico solo puede notificar reportes propios) |
-| GET | `/notificaciones/verificar` | Admin | Verificar configuración de Resend |
+| Método | Ruta                                   | Acceso         | Descripción                                                                        |
+| ------ | -------------------------------------- | -------------- | ---------------------------------------------------------------------------------- |
+| POST   | `/notificaciones/reporte/:uuid/enviar` | Tecnico, Admin | Email al cliente con el reporte (el técnico solo puede notificar reportes propios) |
+| GET    | `/notificaciones/verificar`            | Admin          | Verificar configuración de Resend                                                  |
 
 > Si Resend falla la respuesta es **502** con un mensaje genérico: el detalle del proveedor solo queda en el log del servidor.
 
 ### Tickets (admin)
 
-| Método | Ruta | Acceso | Descripción |
-|---|---|---|---|
-| GET | `/admin/tickets` | Admin | Listar tickets |
-| POST | `/admin/tickets` | Admin | Crear ticket manual |
-| GET | `/admin/tickets/:uuid` | Admin | Detalle de ticket |
-| PATCH | `/admin/tickets/:uuid/datos` | Admin | Editar ubicación, categoría, contacto en sitio y solución |
-| PATCH | `/admin/tickets/:uuid/modalidad` | Admin | Cambiar modalidad |
-| PATCH | `/admin/tickets/:uuid/asignar` | Admin | Asignar técnico (`{ tecnico_uuid }`) |
-| POST | `/admin/tickets/:uuid/avisar` | Admin | Avisar a un técnico: crea una invitación visible en su app (`{ tecnico_uuid, mensaje? }`) |
-| GET | `/admin/tickets/:uuid/avisos` | Admin | Estado de los avisos de ese ticket |
-| PATCH | `/admin/tickets/:uuid/esperar-cliente` | Admin | Dejar el ticket a la espera de respuesta del cliente |
-| PATCH | `/admin/tickets/:uuid/reanudar` | Admin | Volver a `en_servicio` tras la respuesta del cliente |
-| PATCH | `/admin/tickets/:uuid/cancelar` | Admin | Cancelar ticket (`{ motivo_cancelacion }`, obligatorio) |
-| PATCH | `/admin/tickets/:uuid/vincular-cliente` | Admin | Vincular/desvincular cliente (`{ cliente_uuid }` o `null`) |
-| GET | `/admin/tickets/:uuid/eventos` | Admin | Cronología del ticket para el drawer |
-| GET | `/admin/tickets/:uuid/adjuntos` | Admin | Adjuntos entrantes del ticket |
-| GET | `/admin/tickets/:uuid/gastos` | Admin | Gastos del ticket (**solo lectura**) |
+| Método | Ruta                                    | Acceso | Descripción                                                                               |
+| ------ | --------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| GET    | `/admin/tickets`                        | Admin  | Listar tickets                                                                            |
+| POST   | `/admin/tickets`                        | Admin  | Crear ticket manual                                                                       |
+| GET    | `/admin/tickets/:uuid`                  | Admin  | Detalle de ticket                                                                         |
+| PATCH  | `/admin/tickets/:uuid/datos`            | Admin  | Editar ubicación, categoría, contacto en sitio y solución                                 |
+| PATCH  | `/admin/tickets/:uuid/modalidad`        | Admin  | Cambiar modalidad                                                                         |
+| PATCH  | `/admin/tickets/:uuid/asignar`          | Admin  | Asignar técnico (`{ tecnico_uuid }`)                                                      |
+| POST   | `/admin/tickets/:uuid/avisar`           | Admin  | Avisar a un técnico: crea una invitación visible en su app (`{ tecnico_uuid, mensaje? }`) |
+| GET    | `/admin/tickets/:uuid/avisos`           | Admin  | Estado de los avisos de ese ticket                                                        |
+| PATCH  | `/admin/tickets/:uuid/esperar-cliente`  | Admin  | Dejar el ticket a la espera de respuesta del cliente                                      |
+| PATCH  | `/admin/tickets/:uuid/reanudar`         | Admin  | Volver a `en_servicio` tras la respuesta del cliente                                      |
+| PATCH  | `/admin/tickets/:uuid/cancelar`         | Admin  | Cancelar ticket (`{ motivo_cancelacion }`, obligatorio)                                   |
+| PATCH  | `/admin/tickets/:uuid/vincular-cliente` | Admin  | Vincular/desvincular cliente (`{ cliente_uuid }` o `null`)                                |
+| GET    | `/admin/tickets/:uuid/eventos`          | Admin  | Cronología del ticket para el drawer                                                      |
+| GET    | `/admin/tickets/:uuid/adjuntos`         | Admin  | Adjuntos entrantes del ticket                                                             |
+| GET    | `/admin/tickets/:uuid/gastos`           | Admin  | Gastos del ticket (**solo lectura**)                                                      |
 
 `POST /admin/tickets` exige `empresa_solicitante`, `nombre_solicitante`, `asunto`, `descripcion` (el mensaje original) y `ubicacion` (dirección completa). Opcionales: `categoria_id` (debe existir y estar activa), `contacto_servicio_nombre`, `contacto_servicio_telefono`, `canal` (`whatsapp` requiere `contacto_origen`; por defecto `correo`) y `modalidad`. El `codigo` se genera con HMAC; no se envía.
 
@@ -459,24 +453,24 @@ Las fechas de filtro son días de **America/Lima**. Como la base guarda UTC, el 
 
 ### Tickets (técnico)
 
-| Método | Ruta | Acceso | Descripción |
-|---|---|---|---|
-| GET | `/tecnicos/mis-tickets` | Tecnico | Tickets asignados |
-| GET | `/tecnicos/avisos` | Tecnico | Avisos pendientes (ticket + mensaje), sin asignar |
-| GET | `/tecnicos/tickets/:uuid` | Tecnico | Detalle propio o de un ticket avisado; incluye `aviso_estado`, `aviso_mensaje` y `es_tuyo` |
-| PATCH | `/tecnicos/tickets/:uuid/aceptar` | Tecnico | Acepta un aviso; asigna solo si `tecnico_uuid` está vacío |
-| PATCH | `/tecnicos/tickets/:uuid/iniciar-servicio` | Tecnico | Marcar que el servicio ya empezó (`fecha_inicio_servicio`) |
-| PATCH | `/tecnicos/tickets/:uuid/atender` | Tecnico | Marcar atendido (`{ nota }`) |
-| GET | `/tecnicos/tickets/:uuid/gastos` | Tecnico | Listar gastos del ticket |
-| POST | `/tecnicos/tickets/:uuid/gastos` | Tecnico | Registrar gasto (`{ concepto, detalle?, monto }`) |
-| PUT | `/tecnicos/tickets/:uuid/gastos/:gasto_uuid` | Tecnico | Editar gasto |
-| DELETE | `/tecnicos/tickets/:uuid/gastos/:gasto_uuid` | Tecnico | Borrar gasto |
-| POST | `/tecnicos/dispositivos/push` | Tecnico (token de app) | Registrar el `expo_push_token` del dispositivo actual (idempotente) |
-| DELETE | `/tecnicos/dispositivos/push` | Tecnico (token de app) | Quitar el token de push del dispositivo actual |
+| Método | Ruta                                         | Acceso                 | Descripción                                                                                |
+| ------ | -------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| GET    | `/tecnicos/mis-tickets`                      | Tecnico                | Tickets asignados                                                                          |
+| GET    | `/tecnicos/avisos`                           | Tecnico                | Avisos pendientes (ticket + mensaje), sin asignar                                          |
+| GET    | `/tecnicos/tickets/:uuid`                    | Tecnico                | Detalle propio o de un ticket avisado; incluye `aviso_estado`, `aviso_mensaje` y `es_tuyo` |
+| PATCH  | `/tecnicos/tickets/:uuid/aceptar`            | Tecnico                | Acepta un aviso; asigna solo si `tecnico_uuid` está vacío                                  |
+| PATCH  | `/tecnicos/tickets/:uuid/iniciar-servicio`   | Tecnico                | Marcar que el servicio ya empezó (`fecha_inicio_servicio`)                                 |
+| PATCH  | `/tecnicos/tickets/:uuid/atender`            | Tecnico                | Marcar atendido (`{ nota }`)                                                               |
+| GET    | `/tecnicos/tickets/:uuid/gastos`             | Tecnico                | Listar gastos del ticket                                                                   |
+| POST   | `/tecnicos/tickets/:uuid/gastos`             | Tecnico                | Registrar gasto (`{ concepto, detalle?, monto }`)                                          |
+| PUT    | `/tecnicos/tickets/:uuid/gastos/:gasto_uuid` | Tecnico                | Editar gasto                                                                               |
+| DELETE | `/tecnicos/tickets/:uuid/gastos/:gasto_uuid` | Tecnico                | Borrar gasto                                                                               |
+| POST   | `/tecnicos/dispositivos/push`                | Tecnico (token de app) | Registrar el `expo_push_token` del dispositivo actual (idempotente)                        |
+| DELETE | `/tecnicos/dispositivos/push`                | Tecnico (token de app) | Quitar el token de push del dispositivo actual                                             |
 
 Los gastos viven en `ticket_gastos` (`concepto`, `detalle`, `monto` en soles). **El rol `cliente` no puede verlos**: el backend los bloquea a propósito porque son coste interno. Solo el técnico asignado al ticket escribe; el admin solo lee.
 
-**Se congelan al cerrar el ticket**: si `estado` es `atendido` o `cancelado`, agregar, editar y borrar devuelven **409** con *"El ticket está cerrado: los gastos ya no se pueden agregar, editar ni borrar"*. Se bloquean las tres operaciones y no solo el alta, para que el total que vio el cliente no pueda cambiar después de terminado el servicio. En la interfaz el bloque queda en solo lectura y muestra ese mismo aviso.
+**Se congelan al cerrar el ticket**: si `estado` es `atendido` o `cancelado`, agregar, editar y borrar devuelven **409** con _"El ticket está cerrado: los gastos ya no se pueden agregar, editar ni borrar"_. Se bloquean las tres operaciones y no solo el alta, para que el total que vio el cliente no pueda cambiar después de terminado el servicio. En la interfaz el bloque queda en solo lectura y muestra ese mismo aviso.
 
 ### Push de la app de técnicos
 
@@ -533,7 +527,7 @@ pendiente → asignado → en_servicio ⇄ esperando_cliente → atendido
 - `esperando_cliente` — el trabajo está detenido a la espera de que el cliente responda. `reanudar` vuelve a `en_servicio` sin borrar `fecha_inicio_servicio`.
 - **Marcar el inicio del servicio sigue siendo obligatorio**: `atender` solo acepta `en_servicio`. Un `atender` desde `asignado` o `esperando_cliente` responde **409**; hay que `reanudar` primero. El único camino a `atendido` es pasando por `en_servicio`.
 - `cancelado` se puede aplicar desde los cuatro estados no cerrados y **exige `motivo_cancelacion`** (lo valida `validarCancelacion` y lo confirma un `CHECK` en la BD).
-- **La nota de cierre es obligatoria** (`validarAtencion`): sin ella, o solo con espacios, devuelve 400 con *"Describe qué se hizo para poder cerrar el ticket: el cliente lo lee al confirmar el servicio"*. Es lo único que queda escrito del trabajo y lo lee el cliente al confirmar, así que no puede quedar en `NULL`. La interfaz marca el textarea como `required` y deshabilita el botón mientras esté vacío.
+- **La nota de cierre es obligatoria** (`validarAtencion`): sin ella, o solo con espacios, devuelve 400 con _"Describe qué se hizo para poder cerrar el ticket: el cliente lo lee al confirmar el servicio"_. Es lo único que queda escrito del trabajo y lo lee el cliente al confirmar, así que no puede quedar en `NULL`. La interfaz marca el textarea como `required` y deshabilita el botón mientras esté vacío.
 - **Cliente automático al cerrar**: al `atender`, si `cliente_uuid` está vacío, se crea un cliente activo con `empresa = empresa_solicitante` y `nombre = nombre_solicitante` del ticket (más email/teléfono/dirección del propio ticket); solo si no hay empresa se usa `Independiente`. Se vincula antes de sellar `atendido`. No cambia el contrato de la API ni requiere nada de la app de técnicos; el cliente queda visible en el listado del admin y sirve para generar el reporte. Cambiar el vínculo una vez cerrado requiere soporte.
 
 #### Si cambias un estado, toca estos sitios
@@ -580,11 +574,11 @@ Cada lectura o escritura de `/admin/claves` deja una fila en `claves_auditoria` 
 
 Sin autenticación. Firmas verificadas con `node:crypto` + `fetch`.
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/webhooks/resend/email` | Evento `email.received` de Resend. Firma Svix (`svix-id`, `svix-timestamp`, `svix-signature`) |
-| GET | `/webhooks/whatsapp` | Verificación de Meta (`hub.mode=subscribe`, `hub.verify_token`, `hub.challenge`) |
-| POST | `/webhooks/whatsapp` | Mensajes entrantes de Meta. Firma `x-hub-signature-256` (HMAC SHA-256 sobre el cuerpo crudo) |
+| Método | Ruta                     | Descripción                                                                                   |
+| ------ | ------------------------ | --------------------------------------------------------------------------------------------- |
+| POST   | `/webhooks/resend/email` | Evento `email.received` de Resend. Firma Svix (`svix-id`, `svix-timestamp`, `svix-signature`) |
+| GET    | `/webhooks/whatsapp`     | Verificación de Meta (`hub.mode=subscribe`, `hub.verify_token`, `hub.challenge`)              |
+| POST   | `/webhooks/whatsapp`     | Mensajes entrantes de Meta. Firma `x-hub-signature-256` (HMAC SHA-256 sobre el cuerpo crudo)  |
 
 Respuesta típica:
 
@@ -616,7 +610,11 @@ PATCH /publico/tickets/:uuid/conformidad
 ```
 
 ```json
-{ "conforme": false, "aprobado_por": "Juan Perez", "motivo": "La impresora sigue sin imprimir" }
+{
+  "conforme": false,
+  "aprobado_por": "Juan Perez",
+  "motivo": "La impresora sigue sin imprimir"
+}
 ```
 
 Sin autenticación (es público), pero con **limitador propio de 10 intentos / 15 min** y **solo acepta UUID**: el código `TK-...` es adivinable, así que da para leer el seguimiento pero no para escribir la conformidad.
@@ -680,10 +678,10 @@ TK-AJ7ZQVQ
 
 El código **es una columna**: `tickets.codigo` (`VARCHAR(20)`, con `UNIQUE KEY`).
 
-| Empresa | Cliente | Código |
-|---|---|---|
-| Acme | Juan Perez | `TK-AJ7ZQVQ` |
-| G | Antonio Benavente | `TK-GA8CXWY` |
+| Empresa | Cliente           | Código       |
+| ------- | ----------------- | ------------ |
+| Acme    | Juan Perez        | `TK-AJ7ZQVQ` |
+| G       | Antonio Benavente | `TK-GA8CXWY` |
 
 Los 5 caracteres salen de un **HMAC-SHA256 del `uuid`** con `TICKET_CODIGO_SECRET` (si falta, cae a `JWT_SECRET`), leyendo 25 bits y traduciéndolos con el alfabeto Crockford base32 (sin `I`, `L`, `O`, `U`, para que no se confundan con `1` y `0`). Se generan en `crearTicket`, en `ticketService.js`.
 
@@ -699,7 +697,7 @@ La colisión de código y la deduplicación de webhooks lanzan las dos `ER_DUP_E
 Conservan su código antiguo (`TK-AJ0001`, 4 dígitos) para que no se rompan los que el cliente ya tiene anotados. Por eso el seguimiento público acepta los dos formatos:
 
 ```js
-REGEX_CODIGO_TICKET = /^TK-[A-Z0-9]{2}(?:[0-9A-HJKMNP-TV-Z]{5}|[0-9]{4})$/i
+REGEX_CODIGO_TICKET = /^TK-[A-Z0-9]{2}(?:[0-9A-HJKMNP-TV-Z]{5}|[0-9]{4})$/i;
 ```
 
 El regex solo evita consultas inútiles: la columna es la fuente de verdad. El frontend replica el mismo patrón en `TicketSeguimiento.tsx`.
@@ -710,15 +708,15 @@ El `PATCH` de conformidad sigue aceptando **solo UUID**. La asimetría es a prop
 
 El canal de WhatsApp pide los cuatro campos (Empresa, Nombre, Asunto y **Descripción**) y **crea el ticket en el mismo mensaje** en cuanto tiene los tres obligatorios. La Descripción es muy recomendada porque ahí el cliente escribe a quién llamar, su celular y la ubicación; si no llega, el ticket se crea igual con los tres campos.
 
-| Situación | Qué hace el cliente | Qué hace el sistema |
-|---|---|---|
-| Sin datos | Escribe cualquier mensaje (ej. "hola") | Responde con `mensajeBienvenida()`. **No crea ticket** |
-| Datos completos | Envía Empresa, Nombre, Asunto y Descripción | Crea el ticket en el acto y responde con `mensajeTicketCreado()` (código + enlace) |
-| Datos incompletos | Envía solo algunos campos, con la conversación ya abierta | Responde con `mensajeFaltanDatos(recibidos, faltantes)`, reconociendo lo que ya llegó |
-| Consulta de estado | Escribe "ya vieron mi caso", "cómo va mi ticket", "nadie me contesta"… | Busca el último ticket de ese número y responde con `mensajeConsultaEstado(codigo, url)` |
-| Consulta sin tickets | Lo mismo, pero sin tickets en la ventana | Responde con `mensajeSinTicket()` y abre la conversación |
-| Audio, foto o documento | Manda algo que no es texto | Responde con `mensajeSinTexto(tipo)` y pide los datos escritos |
-| Se agota la paciencia | Insiste sin poder con el formato | Crea el ticket igual con `TICKET_EMPRESA_WHATSAPP` y el nombre del perfil |
+| Situación               | Qué hace el cliente                                                    | Qué hace el sistema                                                                      |
+| ----------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Sin datos               | Escribe cualquier mensaje (ej. "hola")                                 | Responde con `mensajeBienvenida()`. **No crea ticket**                                   |
+| Datos completos         | Envía Empresa, Nombre, Asunto y Descripción                            | Crea el ticket en el acto y responde con `mensajeTicketCreado()` (código + enlace)       |
+| Datos incompletos       | Envía solo algunos campos, con la conversación ya abierta              | Responde con `mensajeFaltanDatos(recibidos, faltantes)`, reconociendo lo que ya llegó    |
+| Consulta de estado      | Escribe "ya vieron mi caso", "cómo va mi ticket", "nadie me contesta"… | Busca el último ticket de ese número y responde con `mensajeConsultaEstado(codigo, url)` |
+| Consulta sin tickets    | Lo mismo, pero sin tickets en la ventana                               | Responde con `mensajeSinTicket()` y abre la conversación                                 |
+| Audio, foto o documento | Manda algo que no es texto                                             | Responde con `mensajeSinTexto(tipo)` y pide los datos escritos                           |
+| Se agota la paciencia   | Insiste sin poder con el formato                                       | Crea el ticket igual con `TICKET_EMPRESA_WHATSAPP` y el nombre del perfil                |
 
 El estado pendiente se guarda en `whatsapp_conversaciones` (clave primaria = número, con `intentos`). La fila se borra al crear el ticket.
 
@@ -755,32 +753,32 @@ Canales: `whatsapp` (una línea por mensaje) y `resend` (tres: la entrada, el av
 
 Posibles desenlaces del canal `whatsapp`:
 
-| Línea | Cuándo |
-|---|---|
-| `respondí pidiendo los datos (intento 1)` | Primer mensaje, sin datos suficientes → bienvenida |
-| `faltan datos (intento 2)` | Mensaje siguiente, con la conversación abierta → `mensajeFaltanDatos()` |
-| `2 intentos sin formato, creo el ticket igual` | Se agotó `WHATSAPP_INTENTOS_MAXIMOS` → ticket con valores por defecto |
-| `le devolví el estado del ticket TK-XX0000` | Consulta de estado ("¿ya vieron mi caso?") con ticket previo |
-| `preguntó por su caso pero no tiene tickets` | Consulta de estado sin tickets en la ventana |
-| `llegó audio, le pedí que lo escriba` | Mensaje sin texto (audio, foto, documento…) |
-| `reenvío de Meta, no respondí otra vez` | El `wamid` ya estaba en `whatsapp_mensajes` |
-| `creé el ticket TK-XX0000 y le devolví el código` | Datos completos, ticket creado y acuse enviado |
-| `creé el ticket TK-XX0000 pero el acuse falló: <motivo>` | El ticket se creó, el acuse no salió |
-| `ese mensaje ya tenía un ticket` | Reenvío del mismo `wamid` con ticket ya creado |
-| `falló la bienvenida: <motivo>` | No se pudo pedir los datos |
+| Línea                                                    | Cuándo                                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `respondí pidiendo los datos (intento 1)`                | Primer mensaje, sin datos suficientes → bienvenida                      |
+| `faltan datos (intento 2)`                               | Mensaje siguiente, con la conversación abierta → `mensajeFaltanDatos()` |
+| `2 intentos sin formato, creo el ticket igual`           | Se agotó `WHATSAPP_INTENTOS_MAXIMOS` → ticket con valores por defecto   |
+| `le devolví el estado del ticket TK-XX0000`              | Consulta de estado ("¿ya vieron mi caso?") con ticket previo            |
+| `preguntó por su caso pero no tiene tickets`             | Consulta de estado sin tickets en la ventana                            |
+| `llegó audio, le pedí que lo escriba`                    | Mensaje sin texto (audio, foto, documento…)                             |
+| `reenvío de Meta, no respondí otra vez`                  | El `wamid` ya estaba en `whatsapp_mensajes`                             |
+| `creé el ticket TK-XX0000 y le devolví el código`        | Datos completos, ticket creado y acuse enviado                          |
+| `creé el ticket TK-XX0000 pero el acuse falló: <motivo>` | El ticket se creó, el acuse no salió                                    |
+| `ese mensaje ya tenía un ticket`                         | Reenvío del mismo `wamid` con ticket ya creado                          |
+| `falló la bienvenida: <motivo>`                          | No se pudo pedir los datos                                              |
 
 Posibles desenlaces del canal `resend`:
 
-| Línea | Cuándo |
-|---|---|
-| `Mensaje de <correo> → ticket TK-XX0000 creado` | Entrada procesada |
-| `Mensaje de <correo> → ese mensaje ya tenía un ticket` | Reenvío del mismo `email_id` |
-| `Aviso interno del ticket TK-XX0000 → enviado a <destinatarios>` | Aviso al equipo entregado |
-| `Aviso interno → omitido, TICKET_NOTIFICACION_EMAIL está vacía` | Notificación interna desactivada |
-| `Aviso interno → no se pudo enviar: <motivo>` | Resend rechazó el aviso interno |
-| `Respuesta a <correo> → le envié el acuse con el código TK-XX0000` | Acuse entregado |
-| `Respuesta a <correo> → no pude enviar el acuse: <motivo>` | Resend rechazó el envío |
-| `Respuesta a <correo> → sin remitente, no pude enviar el acuse` | El correo llegó sin dirección de retorno |
+| Línea                                                              | Cuándo                                   |
+| ------------------------------------------------------------------ | ---------------------------------------- |
+| `Mensaje de <correo> → ticket TK-XX0000 creado`                    | Entrada procesada                        |
+| `Mensaje de <correo> → ese mensaje ya tenía un ticket`             | Reenvío del mismo `email_id`             |
+| `Aviso interno del ticket TK-XX0000 → enviado a <destinatarios>`   | Aviso al equipo entregado                |
+| `Aviso interno → omitido, TICKET_NOTIFICACION_EMAIL está vacía`    | Notificación interna desactivada         |
+| `Aviso interno → no se pudo enviar: <motivo>`                      | Resend rechazó el aviso interno          |
+| `Respuesta a <correo> → le envié el acuse con el código TK-XX0000` | Acuse entregado                          |
+| `Respuesta a <correo> → no pude enviar el acuse: <motivo>`         | Resend rechazó el envío                  |
+| `Respuesta a <correo> → sin remitente, no pude enviar el acuse`    | El correo llegó sin dirección de retorno |
 
 Fuera de esas líneas solo aparecen **errores**, por `console.error`: rechazos por firma inválida, secreto de webhook ausente en producción, errores de Meta/Resend, `5xx` con su método y ruta, `429` por rate limit y rechazos de token.
 
@@ -917,20 +915,20 @@ Con una sola etiqueta y 2+ comas, el valor se reinterpreta con `porComas()` como
 la terna `empresa, nombre, asunto` (y el resto como descripción). Un asunto con comas propias **no** se parte,
 porque hay etiqueta explícita.
 
-| Entrada | Resultado |
-|---|---|
-| `Empresa: Acme\nNombre: Juan\nAsunto: PC\nDescripción: tienda ate` | los cuatro campos |
-| `EMPRESA: Acme\nNOMBRE: Juan\nASUNTO: PC\nDESCRIPCION: tienda ate` | los cuatro (sin tilde y mayúsculas) |
-| `Acme, Juan, PC, tienda ate` (modo libre) | los cuatro; la descripción conserva comas |
-| `Acme, Juan, PC` (modo libre) | tres campos y descripción vacía |
-| `Acme\nJuan\nPC\nTienda ate\n8am` (modo libre) | las dos últimas líneas son la descripción |
-| `Acme, Juan, mi PC no prende` | `Acme` / `Juan` / `mi PC no prende` |
-| `hola, necesito ayuda` (modo libre) | no crea ticket: pide el formato |
-| `Compañía: Acme\nCliente: Juan\nAsunto: PC` | los tres separados (tildes y `ñ`) |
-| `…\nAsunto: PC\nParó a las 8am` | `asunto` + `descripcion` con la línea extra |
-| `username: jperez no me deja entrar` | nada: `\b` bloquea el alias `name` |
-| `el cliente-servidor no responde` | nada: el `-` sin espacios no es separador |
-| `Hola, buenas tardes, mi PC no enciende` | nada en modo estricto (evita ticket basura) |
+| Entrada                                                            | Resultado                                   |
+| ------------------------------------------------------------------ | ------------------------------------------- |
+| `Empresa: Acme\nNombre: Juan\nAsunto: PC\nDescripción: tienda ate` | los cuatro campos                           |
+| `EMPRESA: Acme\nNOMBRE: Juan\nASUNTO: PC\nDESCRIPCION: tienda ate` | los cuatro (sin tilde y mayúsculas)         |
+| `Acme, Juan, PC, tienda ate` (modo libre)                          | los cuatro; la descripción conserva comas   |
+| `Acme, Juan, PC` (modo libre)                                      | tres campos y descripción vacía             |
+| `Acme\nJuan\nPC\nTienda ate\n8am` (modo libre)                     | las dos últimas líneas son la descripción   |
+| `Acme, Juan, mi PC no prende`                                      | `Acme` / `Juan` / `mi PC no prende`         |
+| `hola, necesito ayuda` (modo libre)                                | no crea ticket: pide el formato             |
+| `Compañía: Acme\nCliente: Juan\nAsunto: PC`                        | los tres separados (tildes y `ñ`)           |
+| `…\nAsunto: PC\nParó a las 8am`                                    | `asunto` + `descripcion` con la línea extra |
+| `username: jperez no me deja entrar`                               | nada: `\b` bloquea el alias `name`          |
+| `el cliente-servidor no responde`                                  | nada: el `-` sin espacios no es separador   |
+| `Hola, buenas tardes, mi PC no enciende`                           | nada en modo estricto (evita ticket basura) |
 
 Si no reconoce ninguno: empresa `TICKET_EMPRESA_WHATSAPP`, nombre del perfil de WhatsApp y asunto = primera línea del mensaje.
 
@@ -987,6 +985,7 @@ Los scripts de prueba por canal se eliminaron. Para probar la ingesta hoy hay do
 Quedan dos utilidades: `scripts/crear-admin.js` (crea o restablece el admin; **es la forma correcta de tener un admin en producción**) y `scripts/hash.js`.
 
 > Para el admin en local, `schema.sql` siembra una cuenta de ejemplo, pero su contraseña va **en texto plano** y `bcrypt.compare` la rechaza, así que no sirve para iniciar sesión. Usa `crear-admin.js` en cualquier caso:
+>
 > ```bash
 > ADMIN_EMAIL=correo@dominio.com ADMIN_PASSWORD='clave-larga' node scripts/crear-admin.js
 > ```
